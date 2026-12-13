@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2a55b5">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Vonatos Kaland">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="icon" href="assets/icon-192.png">
+  <title>Vonatos Kaland</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div id="stats" class="panel">
+      <div class="row"><span>⭐ <b id="stars">0</b></span><span>🪙 <b id="points">0</b></span></div>
+      <div id="seats"></div>
+    </div>
+
+    <div id="toast"></div>
+    <div id="warning"></div>
+    <div id="hint"></div>
+    <div id="stationLabel"></div>
+
+    <div id="mapWrap" class="panel"><canvas id="minimap"></canvas></div>
+    <button id="camBtn" class="btn small" tabindex="-1" title="Kamera (C)">🎥</button>
+    <button id="menuBtn" class="btn small" tabindex="-1" title="Menü / szünet (Esc)">⏸</button>
+    <button id="fsBtn" class="btn small" tabindex="-1" title="Teljes képernyő">⛶</button>
+
+    <div id="switchPanel" class="panel">
+      <div class="label">Váltó <span id="switchDist"></span></div>
+      <div class="row">
+        <button id="leftBtn" class="btn" tabindex="-1" title="Balra (A / ←)">◀</button>
+        <button id="rightBtn" class="btn" tabindex="-1" title="Jobbra (D / →)">▶</button>
+      </div>
+    </div>
+
+    <div id="speedo" class="panel">
+      <div id="speedBar"><div id="speedFill"></div></div>
+      <div><b id="speedNum">0</b> km/h</div>
+    </div>
+
+    <div id="drive">
+      <button id="hornBtn" class="btn" tabindex="-1" title="Duda (H / Szóköz)">📯</button>
+      <button id="brakeBtn" class="btn big" tabindex="-1" title="Fék (S / ↓)">▼<small>FÉK</small></button>
+      <button id="gasBtn" class="btn big" tabindex="-1" title="Gáz (W / ↑)">▲<small>GÁZ</small></button>
+    </div>
+
+    <div id="floaters"></div>
+  </div>
+
+  <div id="start">
+    <div class="card">
+      <h1>🚂 Vonatos Kaland</h1>
+      <div class="cols">
+        <figure>
+          <img src="assets/rajz.webp" alt="Gyerekrajz a vonatról">
+          <figcaption>Egy gyerekrajz alapján</figcaption>
+        </figure>
+        <div>
+          <h2>Mit kell csinálni?</h2>
+          <ul>
+            <li>🧍 <b>Vidd el az utasokat!</b> A ruhájuk színe mutatja, melyik állomásra mennek.</li>
+            <li>⭐ <b>Gyűjts csillagokat</b> a sínek mentén.</li>
+            <li>🐄 Ha állat van a sínen: <b>dudálj</b> vagy <b>fékezz!</b></li>
+            <li>🔀 A váltónál te döntöd el, merre menjen a vonat.</li>
+          </ul>
+          <h2>Irányítás</h2>
+          <p class="touch-only">▲ <b>GÁZ</b> · ▼ <b>FÉK</b> (álló vonatnál újra: tolatás) · ◀ ▶ <b>váltó</b> · 📯 <b>duda</b> · 🎥 <b>kamera</b> · ⏸ <b>szünet</b></p>
+          <table class="kbd-only">
+            <tr><td>▲ W</td><td>gáz</td><td>▼ S</td><td>fék · állva újra: tolatás</td></tr>
+            <tr><td>◀ ▶ A D</td><td>váltó</td><td>H / Szóköz</td><td>duda</td></tr>
+            <tr><td>C</td><td>kamera</td><td>Esc</td><td>szünet / menü</td></tr>
+          </table>
+        </div>
+      </div>
+      <div id="setup">
+        <div class="opt-row">
+          <span class="opt-label">Pálya <kbd class="kbd-only">P</kbd></span>
+          <button class="opt" tabindex="-1" data-map="volgy">🏞️ Völgy</button>
+          <button class="opt" tabindex="-1" data-map="nyolcas">♾️ Nyolcas-tó</button>
+        </div>
+        <div class="opt-row">
+          <span class="opt-label">Mód <kbd class="kbd-only">M</kbd></span>
+          <button class="opt" tabindex="-1" data-mode="sima">🚂 Sima</button>
+          <button class="opt" tabindex="-1" data-mode="hullam">🎢 Hullámvasút</button>
+          <button class="opt" tabindex="-1" data-mode="extrem">🌀 Extrém</button>
+        </div>
+      </div>
+      <button id="startBtn" class="btn huge" tabindex="-1">Indulás! 🚂</button>
+      <button id="restartBtn" class="btn huge" tabindex="-1">🔄 Új játék</button>
+      <p class="keyhint kbd-only">vagy nyomd meg az <b>Enter</b> gombot<span class="pause-only"> · <b>Esc</b>: folytatás</span></p>
+      <p id="loadMsg">Betöltés…</p>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+  <script>
+    // Offline működés (csak https-en, pl. GitHub Pages; helyi teszthez: ?sw=1)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || /[?&]sw=1/.test(location.search))) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>

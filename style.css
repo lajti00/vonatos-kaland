@@ -1,0 +1,217 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #9fd8ff;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  user-select: none; -webkit-user-select: none; touch-action: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+  color: #1d3f8a;
+}
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+/* a telefon bevágása / lekerekített sarkai ne takarják a kezelőfelületet */
+#hud {
+  position: fixed; pointer-events: none;
+  inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+}
+
+.panel {
+  background: rgba(255, 255, 255, .85);
+  border: 3px solid #1d3f8a; border-radius: 16px;
+  box-shadow: 0 4px 0 rgba(29, 63, 138, .35);
+}
+
+#stats { position: absolute; top: 12px; left: 12px; padding: 8px 14px; font-size: 24px; }
+#stats .row { display: flex; gap: 18px; }
+#seats { display: flex; gap: 6px; margin-top: 6px; }
+.seat { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #1d3f8a; background: #fff; }
+
+#mapWrap { position: absolute; top: 12px; right: 12px; padding: 4px; line-height: 0; }
+#minimap { width: 240px; height: 240px; border-radius: 10px; display: block; }
+#camBtn { position: absolute; top: 272px; right: 12px; }
+#menuBtn { position: absolute; top: 272px; right: 74px; }
+#fsBtn { position: absolute; top: 272px; right: 136px; display: none; }
+#fsBtn.available { display: block; }
+
+.btn {
+  pointer-events: auto; border: 3px solid #1d3f8a; border-radius: 16px;
+  background: #ffc62e; color: #1d3f8a; font-family: inherit;
+  font-size: 28px; font-weight: bold; min-width: 64px; height: 64px;
+  box-shadow: 0 5px 0 #1d3f8a; cursor: pointer; touch-action: none;
+}
+.btn:active, .btn.pressed { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f8a; }
+.btn.small { min-width: 52px; height: 52px; font-size: 24px; }
+.btn.big {
+  width: 96px; height: 96px; font-size: 34px; line-height: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.btn.big small { font-size: 14px; margin-top: 2px; }
+.btn.huge { font-size: 34px; height: auto; padding: 14px 40px; }
+#gasBtn { background: #7ed957; }
+#brakeBtn { background: #ff7a5c; }
+
+#drive { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 12px; align-items: flex-end; }
+
+#switchPanel { position: absolute; left: 16px; bottom: 16px; padding: 8px 10px; text-align: center; }
+#switchPanel .label { font-weight: bold; font-size: 16px; margin-bottom: 6px; }
+#switchPanel .row { display: flex; gap: 10px; }
+#switchPanel .btn { width: 80px; height: 72px; font-size: 34px; background: #fff; }
+#switchPanel .btn.active { background: #ffc62e; }
+#switchPanel.near { animation: glow .5s infinite alternate; }
+@keyframes glow { to { box-shadow: 0 0 0 6px #ffc62e; } }
+
+#speedo {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+  padding: 8px 16px; font-size: 20px; text-align: center; min-width: 180px;
+}
+#speedBar { height: 14px; background: #dde6f5; border-radius: 8px; overflow: hidden; margin-bottom: 4px; }
+#speedo.reverse { background: #ffe3dc; border-color: #c0392b; }
+#speedFill { height: 100%; width: 0; background: linear-gradient(90deg, #7ed957, #ffc62e, #f27a1d); }
+
+#toast, #warning, #hint, #stationLabel {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  padding: 10px 20px; border-radius: 16px; font-weight: bold; font-size: 22px;
+  opacity: 0; transition: opacity .25s; text-align: center; max-width: 60vw;
+}
+#toast { top: 16px; background: #fff; border: 3px solid #1d3f8a; }
+#warning { top: 80px; background: #ff5c5c; color: #fff; border: 3px solid #a31515; }
+#warning.show { animation: pulse .5s infinite alternate; }
+#hint { top: 144px; background: #fffbe0; border: 4px solid #1d3f8a; }
+#stationLabel { bottom: 100px; background: #fff; border: 4px solid #1d3f8a; font-size: 26px; }
+.show { opacity: 1 !important; }
+@keyframes pulse { to { transform: translateX(-50%) scale(1.06); } }
+
+.floater {
+  position: absolute; left: 0; top: 0; font-weight: bold; font-size: 30px;
+  color: #fff; -webkit-text-stroke: 2px #1d3f8a; paint-order: stroke fill;
+  pointer-events: none; white-space: nowrap;
+}
+
+#start {
+  position: fixed; inset: 0; z-index: 10; overflow: auto; touch-action: pan-y;
+  background: rgba(159, 216, 255, .88);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+#start.hidden { display: none; }
+.card {
+  background: #fff; border: 4px solid #1d3f8a; border-radius: 24px;
+  box-shadow: 0 8px 0 rgba(29, 63, 138, .4);
+  padding: 20px 28px; max-width: 900px; text-align: center;
+}
+.card h1 { margin: 0 0 10px; font-size: 44px; color: #2a55b5; }
+.card h2 { margin: 10px 0 6px; font-size: 22px; }
+.card .cols { display: flex; gap: 24px; text-align: left; align-items: flex-start; }
+.card figure { margin: 0; text-align: center; }
+.card img { width: 220px; border-radius: 12px; border: 3px solid #ffc62e; transform: rotate(-2deg); }
+.card figcaption { font-size: 14px; margin-top: 6px; }
+.card ul { margin: 0; padding-left: 4px; list-style: none; font-size: 18px; }
+.card li { margin: 6px 0; }
+.card table { font-size: 16px; border-spacing: 8px 4px; }
+.card td:nth-child(odd) { font-weight: bold; background: #eef3ff; border-radius: 6px; padding: 2px 8px; text-align: center; }
+#startBtn { margin-top: 14px; }
+#restartBtn { margin: 14px 0 0 10px; display: none; }
+.pause-only { display: none; }
+#start.paused .pause-only { display: inline; }
+#start.paused #restartBtn { display: inline-block; }
+#start.paused #setup { display: none; }
+#setup { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.opt-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.opt-label { font-weight: bold; min-width: 70px; text-align: right; }
+.opt-label kbd { font: inherit; font-size: 12px; background: #eef3ff; border: 2px solid #1d3f8a; border-radius: 6px; padding: 0 5px; }
+.opt {
+  pointer-events: auto; cursor: pointer; font-family: inherit; font-size: 18px; font-weight: bold;
+  color: #1d3f8a; background: #fff; border: 3px solid #1d3f8a; border-radius: 12px; padding: 6px 14px;
+}
+.opt.active { background: #ffc62e; box-shadow: 0 3px 0 #1d3f8a; }
+.keyhint { margin: 8px 0 0; font-size: 16px; }
+#startBtn[disabled] { opacity: .5; }
+#loadMsg { margin: 8px 0 0; font-size: 14px; min-height: 1em; }
+
+@media (max-width: 760px), (max-height: 520px) {
+  #minimap { width: 160px; height: 160px; }
+  #camBtn { top: 190px; }
+  #fsBtn { top: 190px; right: 136px; }
+  #menuBtn { top: 190px; }
+  #stats { font-size: 18px; padding: 6px 10px; }
+  .seat { width: 16px; height: 16px; }
+  .btn.big { width: 76px; height: 76px; font-size: 28px; }
+  #drive { display: grid; grid-template-columns: auto auto; }
+  #hornBtn { grid-column: 2; justify-self: end; }
+  #switchPanel .btn { width: 62px; height: 58px; font-size: 28px; }
+  #speedo { bottom: auto; top: 12px; min-width: 120px; font-size: 16px; padding: 4px 10px; }
+  #toast { top: 64px; font-size: 18px; max-width: 70vw; }
+  #warning { top: 116px; font-size: 18px; }
+  #hint { top: 168px; font-size: 18px; }
+  #stationLabel { bottom: 110px; font-size: 20px; }
+  .card .cols { flex-direction: column; align-items: center; }
+  .card h1 { font-size: 32px; }
+}
+
+/* álló telefon: az üzenetek a kistérkép alá kerülnek */
+@media (max-width: 500px) {
+  #speedo { top: 96px; left: 12px; transform: none; min-width: 0; }
+  #toast { top: 256px; max-width: 90vw; }
+  #warning { top: 316px; max-width: 90vw; }
+  #hint { top: 376px; max-width: 90vw; }
+}
+
+/* fekvő telefon: alacsony kijelző, kompakt kezdőképernyő és kezelőfelület */
+@media (max-height: 520px) {
+  .card { padding: 10px 16px; }
+  .card h1 { font-size: 26px; margin-bottom: 4px; }
+  .card h2 { font-size: 16px; margin: 4px 0; }
+  .card figure { display: none; }
+  .card ul { font-size: 14px; }
+  .card li { margin: 2px 0; }
+  .card table { font-size: 13px; }
+  .btn.huge { font-size: 24px; padding: 8px 28px; }
+  #startBtn { margin-top: 6px; }
+  #setup { margin-top: 4px; gap: 4px; }
+  .opt { font-size: 14px; padding: 3px 10px; }
+  #minimap { width: 130px; height: 130px; }
+  #camBtn, #fsBtn, #menuBtn { top: 156px; }
+  #toast { top: 80px; font-size: 16px; padding: 6px 14px; }
+  #warning { top: 124px; font-size: 16px; padding: 6px 14px; }
+  #hint { top: 168px; font-size: 15px; padding: 6px 14px; }
+  #stationLabel { bottom: 96px; font-size: 18px; padding: 6px 14px; }
+  #switchPanel { padding: 4px 6px; }
+  #switchPanel .label { font-size: 13px; margin-bottom: 3px; }
+  #drive { display: flex; }
+  #hornBtn { grid-column: auto; }
+}
+
+/* érintőképernyőn az érintőgombokat írjuk le, a billentyűket nem */
+.touch-only { display: none; font-size: 16px; margin: 4px 0; }
+@media (pointer: coarse) {
+  .kbd-only { display: none; }
+  .touch-only { display: block; }
+}
+
+/* ---- Telefon: menet közben kicsi, áttetsző feliratok, hogy ne takarják a pályát ---- */
+@media (pointer: coarse) {
+  #toast, #warning, #hint, #stationLabel {
+    font-size: 13px; padding: 4px 10px; border-width: 2px; border-radius: 10px;
+    max-width: 46vw; line-height: 1.25;
+  }
+  #toast { background: rgba(255, 255, 255, .78); }
+  #hint { background: rgba(255, 251, 224, .8); }
+  #stationLabel { background: rgba(255, 255, 255, .85); }
+  #warning { background: rgba(255, 92, 92, .88); }
+  #warning.show { animation: none; }
+  .floater { font-size: 18px; -webkit-text-stroke: 1.5px #1d3f8a; }
+}
+/* fekvő telefon: a sebességmérő lent középre kerül, a feliratok fent egy keskeny sávban */
+@media (pointer: coarse) and (max-height: 520px) {
+  #speedo { top: auto; bottom: 10px; left: 50%; transform: translateX(-50%); min-width: 96px; font-size: 13px; padding: 3px 8px; }
+  #speedBar { height: 8px; margin-bottom: 2px; }
+  #toast { top: 8px; }
+  #warning { top: 38px; }
+  #hint { top: 68px; }
+  #stationLabel { top: 98px; bottom: auto; }
+}
+/* álló telefon */
+@media (pointer: coarse) and (max-width: 500px) {
+  #toast, #warning, #hint, #stationLabel { max-width: 62vw; }
+  #toast { top: 250px; }
+  #warning { top: 282px; }
+  #hint { top: 314px; }
+  #stationLabel { top: 346px; bottom: auto; }
+}
