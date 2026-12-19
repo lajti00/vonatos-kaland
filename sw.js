@@ -1,7 +1,7 @@
 // Offline működés: az első megnyitáskor a telefon elmenti a játék összes
 // fájlját, utána internet nélkül is indul. Ha van net, mindig a friss
 // változatot tölti (és elmenti), így a frissítések maguktól megjönnek.
-const VERSION = 'oldalnezet-feladatok-1';
+const VERSION = 'oldalnezet-feladatok-2';
 const CACHE = `vonatos-kaland-${VERSION}`;
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
 

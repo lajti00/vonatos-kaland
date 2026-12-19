@@ -24,8 +24,8 @@ function options(correct, wrongs, n) {
 }
 function numOptions(correct, n, lo = 0) {
   const w = [];
-  for (const d of [-2, -1, 1, 2, 3, -3, 10, -10]) if (correct + d >= lo) w.push(correct + d);
-  return options(correct, w.slice(0, 6), n);
+  for (const d of [-1, 1, -2, 2, 3, -3, 4, 5]) if (correct + d >= lo) w.push(correct + d);
+  return options(correct, w.slice(0, 5), n);
 }
 
 const NAMES = {
@@ -215,4 +215,57 @@ export function makePuzzle(level, stations) {
   do f = pick(list); while (f === last && list.length > 1);
   last = f;
   return f(level, stations);
+}
+
+// ---------------------------------------------------------------
+// Állomási feladatok: a kalauz a valódi helyzetről kérdez (kik ülnek a
+// vonaton, kik várnak a peronon). Ha nincs miről kérdezni, általános feladat.
+// ---------------------------------------------------------------
+const art = (name) => (/^[aáeéiíoóöőuúüű]/i.test(name) ? 'az' : 'a');
+const seatDots = (list) => list.map((st) => ({ dot: st.color }));
+
+export function makeStationPuzzle(level, { station: st, onboard, cap, stations }) {
+  const off = onboard.filter((d) => d === st).length;
+  const waiting = st.waiting.length;
+  const stay = onboard.length - off;
+  const boarding = Math.min(waiting, cap - stay);
+  const kinds = [];
+
+  if (onboard.length >= 2) kinds.push('off');
+  if (waiting >= 2 && !level) kinds.push('wait');
+  if (onboard.length >= 2 && off >= 1 && !level) kinds.push('who');
+  if (level && onboard.length >= 1 && waiting >= 1 && boarding === waiting) kinds.push('after', 'after');
+  if (!kinds.length) return makePuzzle(level, stations);
+
+  const where = { dot: st.color, label: st.name };
+  const at = `${art(st.name)} ${st.name} állomáson`;
+  switch (pick(kinds)) {
+    case 'off': {
+      const { opts, answer } = numOptions(off, level ? 4 : 3, 0);
+      return { title: 'Kalauz kérdése', q: `Hány utas száll le itt, ${at}?`, say: `Hány utas száll le itt, ${at}? Nézd meg a ruhájuk színét!`,
+        vis: [...seatDots(onboard), '➡️', where], opts, answer,
+        why: off ? `${off} utas ruhája ilyen színű, ők szállnak le.` : 'Senki ruhája nem ilyen színű, így senki nem száll le.' };
+    }
+    case 'wait': {
+      const { opts, answer } = numOptions(waiting, 3, 1);
+      return { title: 'Kalauz kérdése', q: 'Hány utas vár a peronon?', say: 'Hány utas vár a peronon? Számold meg őket!',
+        vis: Array(waiting).fill('🧍'), opts, answer, why: boarding === waiting ? `${waiting} utas vár, mind felszállhat.` : `${waiting} utas vár, de csak ${boarding} fér fel.` };
+    }
+    case 'who': {
+      // melyik színű utas száll le itt? (a lehetőségek a vonaton ülők színei)
+      const colors = [...new Set(onboard.map((d) => d.color))];
+      const wrong = stations.filter((s) => s !== st).map((s) => s.color);
+      const { opts, answer } = options(st.color, [...colors, ...wrong], Math.min(3, stations.length));
+      return { title: 'Kalauz kérdése', q: `Milyen színű ruhában van, aki itt, ${at} leszáll?`, say: `Milyen színű ruhában van az az utas, aki itt, ${at} leszáll?`,
+        vis: [where], opts: opts.map((c) => ({ dot: c, label: '🧍' })), answer, why: 'A ruha színe megegyezik az állomás színével.' };
+    }
+    default: { // after
+      const after = stay + boarding;
+      const { opts, answer } = numOptions(after, 4, 0);
+      return { title: 'Kalauz kérdése', q: `Akinek ${art(st.name)} ${st.name} állomás a célja, leszáll, a várakozók felszállnak. Hányan lesznek utána a vonaton?`,
+        say: `Akinek ${art(st.name)} ${st.name} állomás a célja, leszáll, és a peronon várakozók felszállnak. Hányan lesznek utána a vonaton?`,
+        vis: [...seatDots(onboard), '➡️', where, '⬅️', ...Array(waiting).fill('🧍')], opts, answer,
+        why: `${onboard.length} − ${off} + ${boarding} = ${after}` };
+    }
+  }
 }

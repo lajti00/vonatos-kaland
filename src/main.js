@@ -11,6 +11,7 @@ import { createInput } from './input.js';
 import { initAudio, sfx } from './audio.js';
 import { createGameplay } from './gameplay.js';
 import { createSignals } from './signals.js';
+import { createQuiz } from './quiz.js';
 import { PAL } from './colors.js';
 import { Q, MOBILE } from './quality.js';
 import { COASTER, CONFIG, setConfig } from './config.js';
@@ -168,10 +169,11 @@ function histTrack(d) {
   return k < 0.5 ? { edge: a.edge, s: Math.min(a.edge.length, a.s + (d - a.d)) } : { edge: b.edge, s: Math.max(0, b.s - (b.d - d)) };
 }
 
-const gameplay = createGameplay({ scene, stations: world.stations, state, hud, sfx, sparkles });
-// Jelzőlámpák logikai feladatokkal (a kezdőképernyőn kikapcsolható)
-const signals = CONFIG.task === 'ki' ? null
-  : createSignals({ scene, stations: world.stations, state, hud, sfx, sparkles, level: CONFIG.task === 'nehez' ? 1 : 0 });
+// Logikai feladatok a piros jelzőknél és az állomásokon (a kezdőképernyőn kikapcsolható)
+const quiz = CONFIG.task === 'ki' ? null : createQuiz({ sfx });
+const level = CONFIG.task === 'nehez' ? 1 : 0;
+const gameplay = createGameplay({ scene, stations: world.stations, state, hud, sfx, sparkles, quiz, level });
+const signals = quiz ? createSignals({ scene, stations: world.stations, state, hud, sfx, sparkles, level, quiz }) : null;
 if (!signals) document.getElementById('puzzleStat').style.display = 'none';
 
 // ---- Irányítás -------------------------------------------------------

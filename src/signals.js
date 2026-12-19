@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { edges, sampleAt, distAhead, rightOf, LOOPS, inTunnel, nodes } from './track.js';
 import { add, mat } from './models.js';
 import { makePuzzle } from './puzzles.js';
-import { createQuiz } from './quiz.js';
 
 // ---------------------------------------------------------------
 // Jelzőlámpák feladattal: a piros jelző előtt meg kell állni, és egy
@@ -62,8 +61,7 @@ function placeSignals(stations) {
   return chosen;
 }
 
-export function createSignals({ scene, stations, state, hud, sfx, sparkles, level }) {
-  const quiz = createQuiz({ sfx });
+export function createSignals({ scene, stations, state, hud, sfx, sparkles, level, quiz }) {
   const board = puzzleBoard();
   const RED_ON = 0xff2a2a, GREEN_ON = 0x35e04a;
 
