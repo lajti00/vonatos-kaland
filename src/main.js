@@ -604,7 +604,7 @@ function update(dt) {
 }
 
 // fejlesztéshez: a böngésző konzolból elérhető állapot
-window.__game = { state, camera, signals, step: (dt) => { time += dt; update(dt); world.update(dt); hud.update(dt); }, start: () => startBtn.click(), input, render: () => renderer.render(scene, camera) };
+window.__game = { state, camera, signals, world, step: (dt) => { time += dt; update(dt); world.update(dt); hud.update(dt); }, start: () => startBtn.click(), input, render: () => renderer.render(scene, camera) };
 
 // Automatikus felbontás: ha lassú a gép (pl. telefon), csökkenti a felbontást,
 // ha bőven van tartalék, visszaemeli.
