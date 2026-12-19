@@ -1,7 +1,7 @@
 // Offline működés: az első megnyitáskor a telefon elmenti a játék összes
 // fájlját, utána internet nélkül is indul. Ha van net, mindig a friss
 // változatot tölti (és elmenti), így a frissítések maguktól megjönnek.
-const VERSION = 'oldalnezet-feladatok-2';
+const VERSION = 'oldalnezet-feladatok-3';
 const CACHE = `vonatos-kaland-${VERSION}`;
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
 
@@ -11,7 +11,7 @@ const APP_FILES = [
   'src/audio.js', 'src/colors.js', 'src/config.js', 'src/effects.js', 'src/gameplay.js',
   'src/hud.js', 'src/input.js', 'src/main.js', 'src/maps.js', 'src/minimap.js',
   'src/models.js', 'src/quality.js', 'src/track.js', 'src/tunnels.js', 'src/world.js',
-  'src/puzzles.js', 'src/quiz.js', 'src/signals.js',
+  'src/puzzles.js', 'src/quiz.js', 'src/signals.js', 'src/scenery.js',
 ];
 const CDN_FILES = [
   `${THREE_CDN}build/three.module.js`,

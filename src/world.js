@@ -4,6 +4,7 @@ import { edges, sampleAt, trackDistance, rightOf, MAP, STATION_SPOTS, LOOPS } fr
 import { mat, add, makeHouse, makePerson } from './models.js';
 import { Q } from './quality.js';
 import { mountainHeight } from './tunnels.js';
+import { buildPen, buildLake, buildButterflies } from './scenery.js';
 
 export const LAKE = MAP.lake;
 
@@ -57,8 +58,18 @@ function buildGround(scene) {
   // hullámzó vízfelszín (a lapok csillognak a napfényben)
   const wgeo = new THREE.RingGeometry(0.01, LAKE.r, 48, 10);
   wgeo.rotateX(-Math.PI / 2);
+  // a tó közepe mélyebb kék, a part felé világosabb türkiz
+  {
+    const wp = wgeo.attributes.position, wc = [], deep = new THREE.Color(0x2f8fd8), shallow = new THREE.Color(0x7fe0e8), cc = new THREE.Color();
+    for (let i = 0; i < wp.count; i++) {
+      const k = Math.hypot(wp.getX(i), wp.getZ(i)) / LAKE.r;
+      cc.copy(deep).lerp(shallow, k * k);
+      wc.push(cc.r, cc.g, cc.b);
+    }
+    wgeo.setAttribute('color', new THREE.Float32BufferAttribute(wc, 3));
+  }
   const water = new THREE.Mesh(wgeo,
-    new THREE.MeshStandardMaterial({ color: 0x5cc3ee, roughness: 0.1, metalness: 0.1, emissive: 0x1a5f8a, emissiveIntensity: 0.25, flatShading: true }));
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.15, emissive: 0x1a5f8a, emissiveIntensity: 0.2, flatShading: true }));
   water.position.set(LAKE.x, 0.1, LAKE.z);
   scene.add(water);
   // tavirózsa levelek
@@ -237,7 +248,9 @@ export function buildWorld(scene) {
     || (!allowMountain && onMountain(x, z))
     || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 3
     || stations.some((st) => Math.hypot(x - st.center.x, z - st.center.z) < 16)
-    || houses.some((h) => Math.hypot(x - h.x, z - h.z) < 6);
+    || houses.some((h) => Math.hypot(x - h.x, z - h.z) < 6)
+    || pens.some((p) => Math.hypot(x - p.x, z - p.z) < p.r);
+  const pens = [];
 
   // néhány szétszórt ház
   for (let i = 0, n = 0; i < 200 && n < 10; i++) {
@@ -252,12 +265,39 @@ export function buildWorld(scene) {
     n++;
   }
 
+  // legelők kerítéssel, legelésző tehenekkel és bárányokkal
+  const live = [];
+  for (let i = 0; i < 600 && pens.length < 2; i++) {
+    const a = Math.random() * Math.PI * 2, rr = 50 + Math.random() * 170;
+    const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    const w = 20 + Math.random() * 6, d = 14 + Math.random() * 4, r = Math.hypot(w, d) / 2 + 2;
+    if (pens.some((p) => Math.hypot(x - p.x, z - p.z) < 90)) continue;
+    // a terület minden része szabad legyen és ne lejtsen nagyon
+    let ok = true;
+    const hs = [];
+    for (let k = 0; k < 12 && ok; k++) {
+      const px = x + Math.cos(k / 12 * 6.28) * r, pz = z + Math.sin(k / 12 * 6.28) * r;
+      if (blocked(px, pz, 10) || blocked(x, z, r + 8)) ok = false;
+      hs.push(groundHeight(px, pz));
+    }
+    if (!ok || Math.max(...hs) - Math.min(...hs) > 2.5) continue;
+    live.push(buildPen(scene, { x, z, w, d, rot: Math.random() * Math.PI }, groundHeight));
+    pens.push({ x, z, r });
+  }
+  live.push(buildLake(scene, LAKE, (x, z) => trackDistance(x, z, 20) > 12));
+
   // fák (instancing a sebességért)
   const spots = [];
   const tryTree = (x, z) => { if (!blocked(x, z, 6, true)) spots.push({ x, z, s: 0.7 + Math.random() * 0.8, round: Math.random() < 0.4 }); };
   for (let i = 0; i < 3000 && spots.length < Q.trees; i++) {
     const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * 380;
     tryTree(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  const cherrySt = stations.find((st) => /cseresznye/i.test(st.name));
+  for (let i = 0; cherrySt && i < 60; i++) {
+    const a = Math.random() * Math.PI * 2, rr = 20 + Math.random() * 60;
+    const x = cherrySt.center.x + Math.cos(a) * rr, z = cherrySt.center.z + Math.sin(a) * rr;
+    if (!blocked(x, z, 7, true)) spots.push({ x, z, s: 0.7 + Math.random() * 0.5, round: true });
   }
   const forest = stations.find((st) => st.name === MAP.forest);
   for (let i = 0; forest && i < Q.forestExtra; i++) {
@@ -296,6 +336,13 @@ export function buildWorld(scene) {
   for (const sp of spots) blockers.push({ x: sp.x, z: sp.z, r: 1.9 * sp.s });
   place(coneMesh, cones, true);
   place(ballMesh, balls, true);
+  // a Cseresznye állomás környékén virágzó cseresznyefák
+  const cherry = stations.find((st) => /cseresznye/i.test(st.name));
+  if (cherry) {
+    balls.forEach((s, i) => {
+      if (Math.hypot(s.x - cherry.center.x, s.z - cherry.center.z) < 90) ballMesh.setColorAt(i, c.setHSL(0.94 + Math.random() * 0.02, 0.95, 0.7 + Math.random() * 0.06));
+    });
+  }
   for (const m of [trunks, coneMesh, ballMesh]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); }
 
   // fűcsomók és bokrok a sínek közelében (több részlet ott, ahol a kamera jár)
@@ -353,6 +400,7 @@ export function buildWorld(scene) {
     flowerMesh.setColorAt(i, c.set(pick(FC)));
   });
   scene.add(flowerMesh);
+  live.push(buildButterflies(scene, flowers.filter((f) => Math.hypot(f.x, f.z) < 160), groundHeight));
 
   // hegyek a láthatáron
   for (let i = 0; i < 16; i++) {
@@ -415,6 +463,7 @@ export function buildWorld(scene) {
       if (cg.position.x > 420) cg.position.x = -420;
     }
     animateWater(water, t);
+    for (const l of live) l.update(dt, t);
     for (const m of mills) m.hub.rotation.z -= dt * 0.8;
     const cx = Math.sin(t * 0.05) * 120, cz = Math.cos(t * 0.04) * 100;
     for (const b of birds) {
@@ -442,5 +491,5 @@ export function buildWorld(scene) {
     return hits;
   }
 
-  return { stations, update, viewBlocked };
+  return { stations, update, viewBlocked, pens };
 }
