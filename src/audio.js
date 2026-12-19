@@ -103,5 +103,7 @@ export const sfx = {
   moo() { tone(170, 1.0, { type: 'sawtooth', vol: 0.25, slide: 110, filter: 700 }); },
   baa() { for (let i = 0; i < 5; i++) tone(420 - i * 8, 0.1, { type: 'sawtooth', vol: 0.14, delay: i * 0.09, filter: 1800 }); },
   crash() { noise(0.5, { vol: 0.5, freq: 300, q: 0.5, type: 'lowpass' }); tone(90, 0.4, { vol: 0.4, slide: 40 }); },
+  right() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.2, delay: i * 0.09 })); },
+  wrong() { tone(330, 0.18, { type: 'sine', vol: 0.2, slide: 250 }); tone(250, 0.25, { type: 'sine', vol: 0.18, delay: 0.16, slide: 200 }); },
   thud() { noise(0.3, { vol: 0.35, freq: 200, type: 'lowpass' }); },
 };

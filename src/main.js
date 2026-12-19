@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { edges, sampleAt, nextEdge, routeAhead, nextSwitch, distAhead, buildTrack, buildSwitchSigns, updateSwitchSign, rightOf, orientQuat, LOOPS, TUNNELS, tunnelFactor, loopFactor } from './track.js';
-import { buildTunnels } from './tunnels.js';
-import { buildWorld, LAKE } from './world.js';
+import { buildTunnels, mountainHeight } from './tunnels.js';
+import { buildWorld, LAKE, groundHeight } from './world.js';
 import { createLoco, createWagon } from './models.js';
 import { Particles } from './effects.js';
 import { createHud } from './hud.js';
@@ -9,6 +10,8 @@ import { createMinimap } from './minimap.js';
 import { createInput } from './input.js';
 import { initAudio, sfx } from './audio.js';
 import { createGameplay } from './gameplay.js';
+import { createSignals } from './signals.js';
+import { createQuiz } from './quiz.js';
 import { PAL } from './colors.js';
 import { Q, MOBILE } from './quality.js';
 import { COASTER, CONFIG, setConfig } from './config.js';
@@ -34,6 +37,22 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
+// Lágy környezeti tükröződés: a fényes festék és a fém részek csillognak.
+// Csak a vonatra kerül, a táj színei így nem fakulnak ki.
+let trainEnv;
+{
+  const pm = new THREE.PMREMGenerator(renderer);
+  trainEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  pm.dispose();
+}
+function shine(obj, k = 0.55) {
+  obj.traverse((o) => {
+    if (!o.material || o.material.envMap) return;
+    o.material.envMap = trainEnv;
+    o.material.envMapIntensity = k;
+    o.material.needsUpdate = true;
+  });
+}
 const HORIZON = 0xd3eefc;
 scene.background = new THREE.Color(HORIZON);
 scene.fog = new THREE.Fog(HORIZON, 220, 620);
@@ -89,6 +108,7 @@ const world = buildWorld(scene);
 const loco = createLoco();
 const wagon = createWagon();
 scene.add(loco.group, wagon.group);
+shine(loco.group); shine(wagon.group);
 
 // Fényszóró: az alagútban felkapcsol, és egy halvány fénycsóva is látszik.
 const HEAD_I = 45;
@@ -117,7 +137,7 @@ const startSt = world.stations[0];
 const state = {
   edge: startSt.edge, s: startSt.s + 3, speed: 0, traveled: 0,
   stars: 0, points: 0, onboard: [], cap: 6, onboardDirty: true,
-  stunned: 0, shake: 0, camMode: 0, rev: 0, maxTraveled: 0,
+  stunned: 0, shake: 0, camMode: 0, rev: 0, maxTraveled: 0, quiz: false, puzzles: 0,
 };
 
 // Megtett út története: a vagon ezen követi a mozdonyt (váltókon is).
@@ -149,11 +169,18 @@ function histTrack(d) {
   return k < 0.5 ? { edge: a.edge, s: Math.min(a.edge.length, a.s + (d - a.d)) } : { edge: b.edge, s: Math.max(0, b.s - (b.d - d)) };
 }
 
-const gameplay = createGameplay({ scene, stations: world.stations, state, hud, sfx, sparkles });
+// Logikai feladatok a piros jelzőknél és az állomásokon (a kezdőképernyőn kikapcsolható)
+const quiz = CONFIG.task === 'ki' ? null : createQuiz({ sfx });
+const level = CONFIG.task === 'nehez' ? 1 : 0;
+const gameplay = createGameplay({ scene, stations: world.stations, state, hud, sfx, sparkles, quiz, level });
+const signals = quiz ? createSignals({ scene, stations: world.stations, state, hud, sfx, sparkles, level, quiz }) : null;
+if (!signals) document.getElementById('puzzleStat').style.display = 'none';
 
 // ---- Irányítás -------------------------------------------------------
 let running = false;
-const CAM_NAMES = ['Követő kamera', 'Felülnézet', 'Mozdonyvezető'];
+// Kameranézetek: követő, oldalnézet (mint a rajzon), körbejáró, felülnézet, mozdonyvezető
+const CAM = { FOLLOW: 0, SIDE: 1, ORBIT: 2, TOP: 3, CAB: 4 };
+const CAM_NAMES = ['Követő kamera', 'Oldalnézet', 'Körbejáró kamera', 'Felülnézet', 'Mozdonyvezető'];
 const input = createInput({
   switch(dir) {
     if (!running) return;
@@ -166,7 +193,7 @@ const input = createInput({
   hornDown() { if (running) { sfx.hornStart(); gameplay.horn(); } },
   hornUp() { sfx.hornStop(); },
   camera() {
-    state.camMode = (state.camMode + 1) % 3;
+    state.camMode = (state.camMode + 1) % CAM_NAMES.length;
     hud.toast(`🎥 ${CAM_NAMES[state.camMode]}`, 1.2, true);
   },
 });
@@ -221,11 +248,13 @@ startBtn.addEventListener('click', () => {
 
 // Pálya- és módválasztó a kezdőképernyőn (váltáskor újratölt az új pályával)
 const MAP_IDS = Object.keys(MAPS), MODE_IDS = ['sima', 'hullam', 'extrem'];
+const TASK_IDS = ['konnyu', 'nehez', 'ki'];
 document.querySelectorAll('.opt').forEach((b) => {
-  b.classList.toggle('active', b.dataset.map === CONFIG.map || b.dataset.mode === CONFIG.mode);
+  b.classList.toggle('active', b.dataset.map === CONFIG.map || b.dataset.mode === CONFIG.mode || b.dataset.task === CONFIG.task);
   b.addEventListener('click', () => {
     if (b.dataset.map && b.dataset.map !== CONFIG.map) setConfig({ map: b.dataset.map });
     if (b.dataset.mode && b.dataset.mode !== CONFIG.mode) setConfig({ mode: b.dataset.mode });
+    if (b.dataset.task && b.dataset.task !== CONFIG.task) setConfig({ task: b.dataset.task });
   });
 });
 addEventListener('keydown', (e) => {
@@ -233,6 +262,7 @@ addEventListener('keydown', (e) => {
   const next = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
   if (e.code === 'KeyP') setConfig({ map: next(MAP_IDS, CONFIG.map) });
   if (e.code === 'KeyM') setConfig({ mode: next(MODE_IDS, CONFIG.mode) });
+  if (e.code === 'KeyF') setConfig({ task: next(TASK_IDS, CONFIG.task) });
 });
 
 // Egér nélkül: Enter vagy Szóköz is elindítja a játékot.
@@ -253,6 +283,27 @@ function pointAhead(edge, s, d) {
   return sampleAt(e, ss).p;
 }
 let camTunnel = 0; // 0..1: mennyire van a kamera alagútban
+let lastCamMode = 0, sideCut = false, orbitA = 0;
+// Oldalnézet: a vonatnak azt az oldalát mutatja, ahonnan nem takarja fa vagy ház.
+let sideSign = -1, sideCheck = 0;
+function chooseSideView(dt, mid, d) {
+  sideCheck -= dt;
+  if (sideCheck > 0) return;
+  sideCheck = 0.4;
+  const score = (sg) => {
+    let n = 0;
+    for (const ahead of [0, 8]) {
+      const c = mid.clone().addScaledVector(d, ahead);
+      const cam = c.clone().add(new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(sg * 16));
+      n += world.viewBlocked(c.x, c.z, cam.x, cam.z);
+      const floor = Math.max(groundHeight(cam.x, cam.z), mountainHeight(cam.x, cam.z));
+      if (floor > c.y + 3) n += 3; // domb vagy hegy van ott
+    }
+    return n;
+  };
+  const cur = score(sideSign), other = score(-sideSign);
+  if (cur > 0 && other < cur) { sideSign = -sideSign; sideCut = true; }
+}
 function updateCamera(dt, p, dir, u) {
   const up = new THREE.Vector3(0, 1, 0);
   // A követő és a felső kamera a vízszintes irányt használja (emelkedőn ne bukjon le).
@@ -262,12 +313,33 @@ function updateCamera(dt, p, dir, u) {
   if (u.y > 0.85 && flat.lengthSq() > 0.01) camDir.copy(flat.normalize());
   const d = camDir;
   let wantPos, wantLook;
-  if (state.camMode === 0) {
-    // alacsonyabban és kicsit oldalról: a füst a látóvonal fölött száll el
-    const back = 20 + state.speed * 0.25;
-    const side = new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(-2.5);
-    wantPos = p.clone().addScaledVector(d, -back).addScaledVector(up, 7.5).add(side);
-    wantLook = p.clone().addScaledVector(d, 14).addScaledVector(up, 2.2);
+  const mode = state.camMode;
+  if (mode === CAM.FOLLOW || mode === CAM.SIDE || mode === CAM.ORBIT) {
+    if (mode === CAM.FOLLOW) {
+      // alacsonyabban és kicsit oldalról: a füst a látóvonal fölött száll el
+      const back = 20 + state.speed * 0.25;
+      const side = new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(-2.5);
+      wantPos = p.clone().addScaledVector(d, -back).addScaledVector(up, 7.5).add(side);
+      wantLook = p.clone().addScaledVector(d, 14).addScaledVector(up, 2.2);
+    } else {
+      // a vonat közepe: a mozdony és a vagon között
+      const mid = histPoint(state.traveled - WAGON_GAP / 2);
+      if (mode === CAM.SIDE) {
+        chooseSideView(dt, mid, d);
+        const dist = 15 + state.speed * 0.12;
+        const side = new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(sideSign * dist);
+        wantPos = mid.clone().add(side).addScaledVector(up, 2.6).addScaledVector(d, 1.5);
+        wantLook = mid.clone().addScaledVector(up, 2.0).addScaledVector(d, 1.5 + state.speed * 0.12);
+      } else {
+        orbitA += dt * 0.22;
+        const rad = 17;
+        wantPos = mid.clone().add(new THREE.Vector3(Math.cos(orbitA) * rad, 5.5, Math.sin(orbitA) * rad));
+        wantLook = mid.clone().addScaledVector(up, 1.8);
+      }
+      // a domb vagy a hegy oldala ne kerüljön a kamera elé
+      const floor = Math.max(groundHeight(wantPos.x, wantPos.z), mountainHeight(wantPos.x, wantPos.z)) + 1.6;
+      if (wantPos.y < floor) wantPos.y = floor;
+    }
     // Hurok: a kamera oldalra lendül, onnan látszik, ahogy a vonat körbefordul.
     const lf = loopFactor(state.edge, state.s);
     if (lf > 0) {
@@ -278,7 +350,7 @@ function updateCamera(dt, p, dir, u) {
       wantPos.lerp(lpos, f);
       wantLook.lerp(llook, f);
     }
-  } else if (state.camMode === 1) {
+  } else if (mode === CAM.TOP) {
     wantPos = p.clone().addScaledVector(d, -28).addScaledVector(up, 48);
     wantLook = p.clone().addScaledVector(d, 6);
   } else {
@@ -290,10 +362,10 @@ function updateCamera(dt, p, dir, u) {
   // Alagút: a kamera a sín fölött marad (a megtett úton követi a vonatot),
   // lejjebb és közelebb jön, így a boltív alatt van, és nem ütközik a hegybe.
   let tf = 0;
-  if (state.camMode !== 2 && TUNNELS.length) {
+  if (state.camMode !== CAM.CAB && TUNNELS.length) {
     const back = 17 + state.speed * 0.12;
     const ct = histTrack(state.traveled - back);
-    tf = state.camMode === 1 ? 0 : tunnelFactor(ct.edge, ct.s, 30); // felülnézetben a hegy átlátszó lesz
+    tf = state.camMode === CAM.TOP ? 0 : tunnelFactor(ct.edge, ct.s, 30); // felülnézetben a hegy átlátszó lesz
     if (tf > 0) {
       const tPos = histPoint(state.traveled - back).addScaledVector(up, 5.9);
       const tLook = pointAhead(state.edge, state.s, 14).addScaledVector(up, 3.4);
@@ -302,10 +374,14 @@ function updateCamera(dt, p, dir, u) {
       wantLook.lerp(tLook, f);
     }
   }
-  camTunnel = state.camMode === 2 ? tunnelFactor(state.edge, state.s, 8) : tf;
-  camera.up.copy(state.camMode === 2 ? u : up);
-  for (const m of loco.chimney) m.visible = state.camMode !== 2;
-  let k = !camInit || state.camMode === 2 ? 1 : 1 - Math.exp(-dt * 3.5);
+  const cab = state.camMode === CAM.CAB;
+  camTunnel = cab ? tunnelFactor(state.edge, state.s, 8) : tf;
+  camera.up.copy(cab ? u : up);
+  for (const m of loco.chimney) m.visible = !cab;
+  // nézetváltáskor és oldalcserénél vágás (nem úszik át a vonaton)
+  const cut = !camInit || cab || lastCamMode !== state.camMode || sideCut;
+  lastCamMode = state.camMode; sideCut = false;
+  let k = cut ? 1 : 1 - Math.exp(-dt * (state.camMode === CAM.SIDE ? 6 : 3.5));
   if (tf > 0) k += (1 - Math.exp(-dt * 14) - k) * tf; // bent szorosan követ, hogy ne érjen a falhoz
   camInit = true;
   camPos.lerp(wantPos, k);
@@ -366,7 +442,7 @@ function updateFx(dt, segs, prevEdge, prevS) {
   headlight.intensity = HEAD_I * light;
   beam.material.opacity = 0.5 * light;
   beam.visible = light > 0.01;
-  tunnels.setTopView(state.camMode === 1 && trainTun > 0.3, dt);
+  tunnels.setTopView(state.camMode === CAM.TOP && trainTun > 0.3, dt);
   sfx.setEcho?.(tunnelFactor(state.edge, state.s, 6));
 
   if (running) {
@@ -400,8 +476,9 @@ function updateFx(dt, segs, prevEdge, prevS) {
 function update(dt) {
   const prevEdge = state.edge, prevS = state.s;
   // sebesség
-  const gas = running && input.gas && state.stunned <= 0;
-  const brake = running && input.brake;
+  // feladat közben a vonat áll (a lejtőn sem gurul el)
+  const gas = running && !state.quiz && input.gas && state.stunned <= 0;
+  const brake = running && !state.quiz && input.brake;
   if (state.stunned > 0) state.stunned -= dt;
   if (state.shake > 0) state.shake = Math.max(0, state.shake - dt);
   // Előjeles sebesség: v > 0 előre, v < 0 hátra (tolatás vagy visszagurulás).
@@ -432,6 +509,7 @@ function update(dt) {
     else if (!gas) toward0(DRAG * dt);
   }
   v = THREE.MathUtils.clamp(v, -12, COASTER ? MAX_SPEED_COASTER : MAX_SPEED);
+  if (state.quiz) v = 0;
 
   if (v < 0) {
     // hátrafelé: a megtett út története alapján lépünk vissza
@@ -491,14 +569,15 @@ function update(dt) {
     idleAcc += dt;
     if (idleAcc > 1.3) { idleAcc = 0; puff(1, t); }
   }
-  if (state.camMode === 2) smoke.update(dt, camera, 3, 10);
+  if (state.camMode === CAM.CAB) smoke.update(dt, camera, 3, 10);
   else smoke.update(dt, camera, 10, 22);
   sparkles.update(dt);
 
   // játékmenet
   const segs = routeAhead(state.edge, state.s, 260);
   const front = p.clone().addScaledVector(t, 2);
-  if (running) gameplay.update(dt, { segs, front, time });
+  const signalHint = running && signals ? signals.update(dt, { segs, time }) : null;
+  if (running) gameplay.update(dt, { segs, front, time, signalHint });
 
   if (state.onboardDirty) { wagon.setSeats(state.onboard); state.onboardDirty = false; }
 
@@ -525,7 +604,7 @@ function update(dt) {
 }
 
 // fejlesztéshez: a böngésző konzolból elérhető állapot
-window.__game = { state, camera, step: (dt) => { time += dt; update(dt); world.update(dt); hud.update(dt); }, start: () => startBtn.click(), input, render: () => renderer.render(scene, camera) };
+window.__game = { state, camera, signals, step: (dt) => { time += dt; update(dt); world.update(dt); hud.update(dt); }, start: () => startBtn.click(), input, render: () => renderer.render(scene, camera) };
 
 // Automatikus felbontás: ha lassú a gép (pl. telefon), csökkenti a felbontást,
 // ha bőven van tartalék, visszaemeli.

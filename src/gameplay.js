@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { edges, sampleAt, distAhead, rightOf, LOOPS, inTunnel } from './track.js';
 import { makeCow, makeSheep, makeRock, starGeometry } from './models.js';
+import { makeStationPuzzle } from './puzzles.js';
 import { MOBILE } from './quality.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const TYPE_NAME = { cow: 'Tehén', sheep: 'Bárány', rock: 'Kő' };
 
-export function createGameplay({ scene, stations, state, hud, sfx, sparkles }) {
+export function createGameplay({ scene, stations, state, hud, sfx, sparkles, quiz, level = 0 }) {
   // ================= UTASOK =================
   function refresh(st) {
     st.people.forEach((p, i) => {
@@ -46,7 +47,28 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles }) {
     return false;
   }
 
-  function updatePassengers(dt, time, segs) {
+  // A kalauz kérdése az állomáson: a vonat már elindult egyszer, és ezen az
+  // állomáson nem volt feladat az elmúlt percben.
+  const STATION_COOL = 60;
+  function stationQuiz(st) {
+    if (!quiz || quiz.active || state.maxTraveled < 40 || (st.quizCool ?? 0) > 0) return;
+    state.quiz = true;
+    hud.hint(null);
+    quiz.open(makeStationPuzzle(level, { station: st, onboard: state.onboard, cap: state.cap, stations }), (first) => {
+      state.quiz = false;
+      st.quizCool = STATION_COOL;
+      const pts = first ? 10 : 5;
+      state.points += pts;
+      state.puzzles = (state.puzzles || 0) + 1;
+      sfx.star();
+      const pos = st.group.localToWorld(new THREE.Vector3(0, 5, 0));
+      sparkles.burst(pos, 26, 9, { life: 1, s0: 1.1, s1: 0.2 });
+      hud.floatText(`+${pts} 🧩`, pos);
+    });
+  }
+
+  function updatePassengers(dt, time, segs, signalHint) {
+    for (const s of stations) if (s.quizCool > 0) s.quizCool -= dt;
     paxTimer -= dt;
     if (paxTimer <= 0) { paxTimer = 5 + Math.random() * 4; spawnPassenger(pick(stations)); }
 
@@ -63,7 +85,9 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles }) {
         docked = st; xferT = 0.5; dockDone = false;
         sfx.bell();
         hud.setStation(st);
+        stationQuiz(st);
       }
+      if (state.quiz) return; // előbb a kalauz kérdése, utána a le- és felszállás
       xferT -= dt;
       if (xferT <= 0) {
         xferT = 0.45;
@@ -93,7 +117,7 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles }) {
         }
       }
     }
-    hud.hint(hint);
+    hud.hint(signalHint || hint);
   }
 
   // ================= CSILLAGOK =================
@@ -288,8 +312,8 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles }) {
     } else hud.warn(null);
   }
 
-  function update(dt, { segs, front, time }) {
-    updatePassengers(dt, time, segs);
+  function update(dt, { segs, front, time, signalHint }) {
+    updatePassengers(dt, time, segs, signalHint);
     updateStars(dt, time, front);
     updateObstacles(dt, segs);
   }

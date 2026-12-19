@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export function createHud(camera) {
   const $ = (id) => document.getElementById(id);
   const el = {
-    stars: $('stars'), points: $('points'), seats: $('seats'),
+    stars: $('stars'), points: $('points'), seats: $('seats'), puzzles: $('puzzles'),
     toast: $('toast'), warning: $('warning'), hint: $('hint'), station: $('stationLabel'),
     switchPanel: $('switchPanel'), switchDist: $('switchDist'), left: $('leftBtn'), right: $('rightBtn'),
     speedNum: $('speedNum'), speedFill: $('speedFill'), floaters: $('floaters'),
@@ -38,6 +38,7 @@ export function createHud(camera) {
   function setStats(state) {
     el.stars.textContent = state.stars;
     el.points.textContent = state.points;
+    el.puzzles.textContent = state.puzzles || 0;
     const key = state.onboard.map((s) => s.color).join(',') + '|' + state.cap;
     if (key === lastSeats) return;
     lastSeats = key;
