@@ -46,7 +46,7 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles }) {
     return false;
   }
 
-  function updatePassengers(dt, time, segs) {
+  function updatePassengers(dt, time, segs, signalHint) {
     paxTimer -= dt;
     if (paxTimer <= 0) { paxTimer = 5 + Math.random() * 4; spawnPassenger(pick(stations)); }
 
@@ -93,7 +93,7 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles }) {
         }
       }
     }
-    hud.hint(hint);
+    hud.hint(signalHint || hint);
   }
 
   // ================= CSILLAGOK =================
@@ -288,8 +288,8 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles }) {
     } else hud.warn(null);
   }
 
-  function update(dt, { segs, front, time }) {
-    updatePassengers(dt, time, segs);
+  function update(dt, { segs, front, time, signalHint }) {
+    updatePassengers(dt, time, segs, signalHint);
     updateStars(dt, time, front);
     updateObstacles(dt, segs);
   }

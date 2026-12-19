@@ -215,3 +215,57 @@ html, body {
   #hint { top: 314px; }
   #stationLabel { top: 346px; bottom: auto; }
 }
+
+/* ---- Feladatablak (piros jelzőnél) ---- */
+#quiz {
+  position: fixed; inset: 0; z-index: 9; display: none;
+  align-items: center; justify-content: center; padding: 12px;
+  background: rgba(29, 63, 138, .25); touch-action: manipulation;
+}
+#quiz.show { display: flex; }
+.quiz-card { width: min(720px, 96vw); max-height: 96vh; overflow: auto; padding: 14px 20px 10px; animation: pop .25s ease-out; }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } }
+.quiz-head { display: flex; align-items: center; justify-content: space-between; font-size: 26px; font-weight: bold; color: #2a55b5; }
+#quizSay { display: none; }
+#quizSay.available { display: block; }
+#quizQ { font-size: 24px; font-weight: bold; margin: 8px 0; line-height: 1.3; }
+#quizVis {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px;
+  background: #eef3ff; border-radius: 14px; padding: 10px; margin: 6px 0 12px; font-size: 40px; line-height: 1.15;
+}
+#quizVis .tok { min-width: 1em; text-align: center; font-weight: bold; color: #1d3f8a; }
+.tok.group { letter-spacing: 2px; }
+.dot-tok { display: inline-flex; align-items: center; gap: 8px; }
+.dot { display: inline-block; width: .9em; height: .9em; border-radius: 50%; border: 3px solid #1d3f8a; }
+.qgrid { display: grid; gap: 6px; }
+.qgrid div { width: 1.6em; height: 1.6em; display: flex; align-items: center; justify-content: center; background: #fff; border: 3px solid #1d3f8a; border-radius: 10px; }
+.qgrid div.hole { background: #fff6c8; border-style: dashed; }
+#quizOpts { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.qopt {
+  position: relative; pointer-events: auto; cursor: pointer; font-family: inherit;
+  min-width: 96px; min-height: 80px; padding: 8px 16px; font-size: 38px; font-weight: bold; color: #1d3f8a;
+  background: #fff; border: 4px solid #1d3f8a; border-radius: 18px; box-shadow: 0 5px 0 #1d3f8a;
+}
+.qopt:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d3f8a; }
+.qopt .tok.group { font-size: 26px; display: block; max-width: 220px; white-space: normal; word-break: break-all; }
+.qopt .dot-tok { font-size: 24px; }
+.qopt kbd { position: absolute; top: 2px; left: 6px; font: inherit; font-size: 13px; opacity: .55; }
+.qopt.right { background: #7ed957; animation: pop .3s; }
+.qopt.wrong { background: #ffd0c6; opacity: .55; animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+#quizFb { min-height: 1.4em; font-size: 22px; font-weight: bold; margin: 10px 0 4px; }
+#quizFb.ok { color: #2e8b1f; }
+#quizFb.no { color: #c0392b; }
+@media (max-height: 520px) {
+  .quiz-card { padding: 8px 14px 6px; }
+  .quiz-head { font-size: 20px; }
+  #quizQ { font-size: 18px; margin: 4px 0; }
+  #quizVis { font-size: 28px; padding: 6px; margin: 4px 0 8px; }
+  .qopt { min-width: 76px; min-height: 58px; font-size: 28px; padding: 4px 12px; }
+  .qopt .tok.group { font-size: 20px; }
+  #quizFb { font-size: 17px; margin: 6px 0 2px; }
+}
+#quizVis .tok.out { position: relative; }
+#quizVis .tok.out span { opacity: .3; }
+#quizVis .tok.out b { position: absolute; inset: 0; color: #e53935; }
+#quizVis .tok.num { padding: 0 10px; background: #fff; border-radius: 10px; }

@@ -219,6 +219,7 @@ export function buildWorld(scene) {
   const water = buildGround(scene);
   const houses = [];
   const stations = STATION_SPOTS.map((d) => buildStation(scene, d, houses));
+  const blockers = [];
 
   // a hegyeken (alagút fölött) csak fa nő; ház, bokor, virág nem kerül oda
   const onMountain = (x, z) => mountainHeight(x, z) > groundHeight(x, z) + 0.3;
@@ -291,6 +292,8 @@ export function buildWorld(scene) {
     if (colorize) mesh.setColorAt(i, c.setHSL(0.24 + Math.random() * 0.1, 0.55, 0.32 + Math.random() * 0.12));
   });
   place(trunks, spots, false);
+  // az oldalnézeti kamera ezeket kerüli (fa, ház, állomás)
+  for (const sp of spots) blockers.push({ x: sp.x, z: sp.z, r: 1.9 * sp.s });
   place(coneMesh, cones, true);
   place(ballMesh, balls, true);
   for (const m of [trunks, coneMesh, ballMesh]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); }
@@ -423,5 +426,21 @@ export function buildWorld(scene) {
     }
   }
 
-  return { stations, update };
+  for (const h of houses) blockers.push({ x: h.x, z: h.z, r: 3.6 });
+  for (const st of stations) {
+    const { t } = sampleAt(st.edge, st.s);
+    for (const k of [-10, -5, 0, 5, 10]) blockers.push({ x: st.center.x + t.x * k, z: st.center.z + t.z * k, r: 2.6 });
+  }
+  // Takarja-e valami a kilátást az a → b szakaszon?
+  function viewBlocked(ax, az, bx, bz) {
+    const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+    let hits = 0;
+    for (const o of blockers) {
+      const k = THREE.MathUtils.clamp(((o.x - ax) * dx + (o.z - az) * dz) / L2, 0, 1);
+      if (Math.hypot(o.x - ax - dx * k, o.z - az - dz * k) < o.r) hits++;
+    }
+    return hits;
+  }
+
+  return { stations, update, viewBlocked };
 }

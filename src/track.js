@@ -116,6 +116,27 @@ const tunnelPlan = [];
   }
 }
 
+// 2d) hullámvasút módban sík megállóhely a feladatos jelzőlámpáknak (signals.js),
+// a többi sík helytől (állomás, csomópont, alagút, hurok) a lehető legtávolabb
+if (COASTER && CONFIG.task !== 'ki') {
+  const kEnd = Math.round(60 / DENSE), placed = [];
+  for (let n = 0; n < 3; n++) {
+    let best = null, bd = 0;
+    for (const pl of Object.values(plan)) {
+      for (let i = kEnd; i < pl.pts.length - kEnd; i += 16) {
+        const p = pl.pts[i];
+        let d = Infinity;
+        for (const f of flatSpots) d = Math.min(d, Math.hypot(p.x - f.x, p.z - f.z) - f.r);
+        for (const q of placed) d = Math.min(d, Math.hypot(p.x - q.x, p.z - q.z) - 60);
+        if (d > bd) { bd = d; best = p; }
+      }
+    }
+    if (!best || bd < 40) break;
+    placed.push(best);
+    flatSpots.push({ x: best.x, z: best.z, r: 48 });
+  }
+}
+
 // Dombsor: az él mentén a sík helyek (állomás, csomópont, híd alatti
 // kereszteződés) közötti szabad szakaszokon egész számú, sima hullám.
 // A magasságot a hullámhossz korlátozza, így az emelkedő legfeljebb ~30% (extrém: 36%).

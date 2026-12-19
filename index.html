@@ -26,7 +26,7 @@
 
   <div id="hud">
     <div id="stats" class="panel">
-      <div class="row"><span>⭐ <b id="stars">0</b></span><span>🪙 <b id="points">0</b></span></div>
+      <div class="row"><span>⭐ <b id="stars">0</b></span><span>🪙 <b id="points">0</b></span><span id="puzzleStat">🧩 <b id="puzzles">0</b></span></div>
       <div id="seats"></div>
     </div>
 
@@ -77,13 +77,15 @@
             <li>⭐ <b>Gyűjts csillagokat</b> a sínek mentén.</li>
             <li>🐄 Ha állat van a sínen: <b>dudálj</b> vagy <b>fékezz!</b></li>
             <li>🔀 A váltónál te döntöd el, merre menjen a vonat.</li>
+            <li>🚦 <b>Piros jelzőnél állj meg</b>, és oldd meg a feladatot! 🧩</li>
           </ul>
           <h2>Irányítás</h2>
-          <p class="touch-only">▲ <b>GÁZ</b> · ▼ <b>FÉK</b> (álló vonatnál újra: tolatás) · ◀ ▶ <b>váltó</b> · 📯 <b>duda</b> · 🎥 <b>kamera</b> · ⏸ <b>szünet</b></p>
+          <p class="touch-only">▲ <b>GÁZ</b> · ▼ <b>FÉK</b> (álló vonatnál újra: tolatás) · ◀ ▶ <b>váltó</b> · 📯 <b>duda</b> · 🎥 <b>kamera</b> (oldalnézet is!) · ⏸ <b>szünet</b></p>
           <table class="kbd-only">
             <tr><td>▲ W</td><td>gáz</td><td>▼ S</td><td>fék · állva újra: tolatás</td></tr>
             <tr><td>◀ ▶ A D</td><td>váltó</td><td>H / Szóköz</td><td>duda</td></tr>
-            <tr><td>C</td><td>kamera</td><td>Esc</td><td>szünet / menü</td></tr>
+            <tr><td>C</td><td>kamera (oldalnézet is)</td><td>Esc</td><td>szünet / menü</td></tr>
+            <tr><td>1–5</td><td>válasz a feladatra</td><td></td><td></td></tr>
           </table>
         </div>
       </div>
@@ -99,11 +101,27 @@
           <button class="opt" tabindex="-1" data-mode="hullam">🎢 Hullámvasút</button>
           <button class="opt" tabindex="-1" data-mode="extrem">🌀 Extrém</button>
         </div>
+        <div class="opt-row">
+          <span class="opt-label">Feladat <kbd class="kbd-only">F</kbd></span>
+          <button class="opt" tabindex="-1" data-task="konnyu">🧩 Könnyű (6–7 év)</button>
+          <button class="opt" tabindex="-1" data-task="nehez">🧠 Nehezebb (7–8 év)</button>
+          <button class="opt" tabindex="-1" data-task="ki">🚫 Nincs</button>
+        </div>
       </div>
       <button id="startBtn" class="btn huge" tabindex="-1">Indulás! 🚂</button>
       <button id="restartBtn" class="btn huge" tabindex="-1">🔄 Új játék</button>
       <p class="keyhint kbd-only">vagy nyomd meg az <b>Enter</b> gombot<span class="pause-only"> · <b>Esc</b>: folytatás</span></p>
       <p id="loadMsg">Betöltés…</p>
+    </div>
+  </div>
+
+  <div id="quiz">
+    <div class="card quiz-card">
+      <div class="quiz-head"><span id="quizTitle">🧩 Feladat</span><button id="quizSay" class="btn small" tabindex="-1" title="Felolvasás">🔊</button></div>
+      <p id="quizQ"></p>
+      <div id="quizVis"></div>
+      <div id="quizOpts"></div>
+      <p id="quizFb"></p>
     </div>
   </div>
 
