@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { edges, sampleAt, distAhead, rightOf, LOOPS, inTunnel } from './track.js';
 import { makeCow, makeSheep, makeRock, starGeometry } from './models.js';
 import { makeStationPuzzle } from './puzzles.js';
+import { progress } from './progress.js';
 import { MOBILE } from './quality.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -24,6 +25,8 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles, qui
   stations.forEach((st) => { spawnPassenger(st); spawnPassenger(st); });
   spawnPassenger(stations[0]);
 
+  const visited = new Set();
+  let tourDone = false;
   let paxTimer = 6, docked = null, xferT = 0, dockDone = false, firstDock = true;
 
   function transferOne(st) {
@@ -33,6 +36,7 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles, qui
       state.onboard.splice(idx, 1);
       state.points += 10;
       state.onboardDirty = true;
+      progress.add('delivered');
       sfx.coin();
       hud.floatText('+10 🪙', spot);
       return true;
@@ -60,6 +64,7 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles, qui
       const pts = first ? 10 : 5;
       state.points += pts;
       state.puzzles = (state.puzzles || 0) + 1;
+      progress.puzzle(first);
       sfx.star();
       const pos = st.group.localToWorld(new THREE.Vector3(0, 5, 0));
       sparkles.burst(pos, 26, 9, { life: 1, s0: 1.1, s1: 0.2 });
@@ -83,6 +88,9 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles, qui
     if (st && state.speed < 0.4 && state.rev < 0.4) {
       if (docked !== st) {
         docked = st; xferT = 0.5; dockDone = false;
+        // körutazás: ebben a játékban minden állomáson megállt
+        visited.add(st);
+        if (visited.size === stations.length && !tourDone) { tourDone = true; progress.add('tours'); }
         sfx.bell();
         hud.setStation(st);
         stationQuiz(st);
@@ -148,6 +156,7 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles, qui
           st.mesh.visible = false;
           st.respawn = 30;
           state.stars++;
+          progress.add('stars');
           sfx.star();
           sparkles.burst(st.mesh.position, 14, 7, { life: 0.8, s0: 1, s1: 0.2 });
           hud.floatText('+1 ⭐', st.mesh.position);
@@ -208,10 +217,10 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles, qui
       scared++;
       hud.floatText('Ügyes! +2', obPos(o).pos.add(new THREE.Vector3(0, 3, 0)));
     }
-    if (scared) state.points += 2 * scared;
+    if (scared) { state.points += 2 * scared; progress.add('shooed', scared); }
     if (rockNear && !scared && rockHornMsg <= 0) {
       rockHornMsg = 4;
-      hud.toast('A kő nem fél a dudától — fékezz! 🛑', 2.5, true);
+      hud.toast('A kő nem fél a dudától — állj meg, és törd szét! ⛏️', 2.5, true);
     }
   }
 
@@ -227,10 +236,13 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles, qui
       o.state = 'fly'; o.vy = 9; o.t = 0;
       sparkles.burst(pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 20, 8, { life: 0.9, s0: 1, s1: 0.2 });
       hud.floatText('-5', pos.clone().add(new THREE.Vector3(0, 3, 0)), '#ff5050');
-      hud.toast(o.type === 'rock' ? 'Bumm! Legközelebb fékezz időben! 🛑' : 'Hoppá! Legközelebb dudálj vagy fékezz! 📯', 3, true);
+      hud.toast(o.type === 'rock' ? 'Bumm! Legközelebb állj meg a kő előtt, és törd szét ⛏️' : 'Hoppá! Legközelebb dudálj vagy fékezz! 📯', 3, true);
+    } else if (o.type === 'rock') {
+      // a kő nem tolható el: a vonat megáll előtte
+      state.speed = 0;
     } else {
-      o.state = o.type === 'rock' ? 'push' : 'flee';
-      if (o.type !== 'rock') animalSound(o);
+      o.state = 'flee';
+      animalSound(o);
       hud.toast('Óvatosan... ügyes! 👍', 2, true);
     }
   }
@@ -245,6 +257,7 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles, qui
     }
 
     let nearest = null, nearestD = Infinity;
+    rockReady = null;
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const o = obstacles[i];
       o.t += dt; o.age += dt;
@@ -294,23 +307,74 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles, qui
         case 'parked':
           if (o.t > 20) remove = true;
           break;
+        case 'shatter':
+          // a kő darabjai szétgurulnak a sín mellé
+          for (const pc of o.pieces) {
+            pc.v.y -= 22 * dt;
+            pc.m.position.addScaledVector(pc.v, dt);
+            if (pc.m.position.y < pos.y + 0.3) { pc.m.position.y = pos.y + 0.3; pc.v.multiplyScalar(0.6); pc.v.y = Math.abs(pc.v.y) * 0.4; }
+            pc.m.rotation.x += pc.v.length() * dt;
+          }
+          if (o.t > 2.5) { for (const pc of o.pieces) scene.remove(pc.m); remove = true; }
+          break;
       }
       if (o.age > 100) remove = true;
 
       if (!remove && isBlocking(o)) {
         const d = distAhead(segs, o.edge, o.s);
         if (d < 4.4) collide(o);
-        else if (d < nearestD) { nearestD = d; nearest = o; }
+        if (isBlocking(o) && d < nearestD) { nearestD = d; nearest = o; }
       }
       if (remove) { scene.remove(o.group); obstacles.splice(i, 1); }
     }
 
-    if (nearest && nearestD < 90) {
+    // a vonat egy kő előtt áll: szétverhető ⛏️
+    if (nearest && nearest.type === 'rock' && nearestD < 24 && state.speed < 0.5 && state.rev < 0.5) rockReady = nearest;
+    if (rockReady) {
+      hud.warn(`⛏️ Törd szét a követ! (${rockReady.hits || 0}/${ROCK_HITS})`);
+    } else if (nearest && nearestD < 90) {
       hud.warn(nearest.type === 'rock'
-        ? (MOBILE ? `⚠️ Kő! Fékezz · ${Math.round(nearestD)} m` : `⚠️ Kő a sínen! Fékezz! (${Math.round(nearestD)} m)`)
+        ? (MOBILE ? `⚠️ Kő! Állj meg · ${Math.round(nearestD)} m` : `⚠️ Kő a sínen! Állj meg előtte, és törd szét ⛏️ (${Math.round(nearestD)} m)`)
         : (MOBILE ? `⚠️ ${TYPE_NAME[nearest.type]}! Dudálj 📯 · ${Math.round(nearestD)} m` : `⚠️ ${TYPE_NAME[nearest.type]} a sínen! Dudálj 📯 (${Math.round(nearestD)} m)`));
     } else hud.warn(null);
   }
+
+  // ---- Kőtörés: a megállt vonat előtti követ néhány ütéssel szét lehet verni ----
+  const ROCK_HITS = 5;
+  let rockReady = null;
+  function breakRock() {
+    const o = rockReady;
+    if (!o || o.state !== 'idle') return;
+    o.hits = (o.hits || 0) + 1;
+    const pos = obPos(o).pos;
+    sfx.thud();
+    sfx.click();
+    sparkles.burst(pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 10, 6, { life: 0.6, s0: 0.8, s1: 0.1 });
+    o.group.scale.setScalar(1 - o.hits * 0.08);
+    o.group.rotation.y += (Math.random() - 0.5) * 0.4;
+    if (o.hits < ROCK_HITS) return;
+    // szétesik: darabok repülnek a sín két oldalára
+    o.state = 'shatter'; o.t = 0;
+    o.group.visible = false;
+    o.pieces = [];
+    const r = obPos(o).r;
+    for (let k = 0; k < 6; k++) {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + Math.random() * 0.3, 0), rockMat);
+      m.position.copy(pos).add(new THREE.Vector3(0, 0.8, 0));
+      m.castShadow = true;
+      scene.add(m);
+      const side = k % 2 ? 1 : -1;
+      const v = r.clone().multiplyScalar(side * (4 + Math.random() * 4)).add(new THREE.Vector3((Math.random() - 0.5) * 2, 5 + Math.random() * 3, (Math.random() - 0.5) * 2));
+      o.pieces.push({ m, v });
+    }
+    state.points += 3;
+    progress.add('rocks');
+    sfx.star();
+    hud.floatText('+3 ⛏️', pos.clone().add(new THREE.Vector3(0, 3, 0)));
+    hud.toast('Szuper, szabad az út! Mehetünk ▲', 2.5, true);
+    rockReady = null;
+  }
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x8d8d8d, flatShading: true, roughness: 0.9 });
 
   function update(dt, { segs, front, time, signalHint }) {
     updatePassengers(dt, time, segs, signalHint);
@@ -318,5 +382,5 @@ export function createGameplay({ scene, stations, state, hud, sfx, sparkles, qui
     updateObstacles(dt, segs);
   }
 
-  return { update, horn, stars, obstacles };
+  return { update, horn, stars, obstacles, breakRock, get rockReady() { return !!rockReady; } };
 }

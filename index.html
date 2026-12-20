@@ -79,6 +79,7 @@
             <li>🧍 <b>Vidd el az utasokat!</b> A ruhájuk színe mutatja, melyik állomásra mennek.</li>
             <li>⭐ <b>Gyűjts csillagokat</b> a sínek mentén.</li>
             <li>🐄 Ha állat van a sínen: <b>dudálj</b> vagy <b>fékezz!</b></li>
+            <li>🪨 Kő a sínen? <b>Állj meg</b> előtte, és <b>törd szét</b> ⛏️</li>
             <li>🔀 A váltónál te döntöd el, merre menjen a vonat.</li>
             <li>🚦 <b>Piros jelzőnél állj meg</b>, és oldd meg a feladatot! 🧩</li>
             <li>🎫 Az állomáson a <b>kalauz</b> is kérdez valamit.</li>
@@ -89,7 +90,7 @@
             <tr><td>▲ W</td><td>gáz</td><td>▼ S</td><td>fék · állva újra: tolatás</td></tr>
             <tr><td>◀ ▶ A D</td><td>váltó</td><td>H / Szóköz</td><td>duda</td></tr>
             <tr><td>C</td><td>kamera (oldalnézet is)</td><td>Esc</td><td>szünet / menü</td></tr>
-            <tr><td>1–5</td><td>válasz a feladatra</td><td></td><td></td></tr>
+            <tr><td>1–5</td><td>válasz a feladatra</td><td>E</td><td>kő szétverése</td></tr>
           </table>
         </div>
       </div>
@@ -114,8 +115,25 @@
       </div>
       <button id="startBtn" class="btn huge" tabindex="-1">Indulás! 🚂</button>
       <button id="restartBtn" class="btn huge" tabindex="-1">🔄 Új játék</button>
+      <button id="albumBtn" class="btn huge" tabindex="-1">📒 Matricák <span id="albumBtnCount"></span></button>
       <p class="keyhint kbd-only">vagy nyomd meg az <b>Enter</b> gombot<span class="pause-only"> · <b>Esc</b>: folytatás</span></p>
       <p id="loadMsg">Betöltés…</p>
+    </div>
+  </div>
+
+  <!-- ⛏️ kőtörés: csak akkor látszik, ha a vonat egy kő előtt áll -->
+  <button id="rockBtn" class="btn big" tabindex="-1" title="Kő szétverése (E)">⛏️<small>TÖRD!</small></button>
+
+  <!-- új matrica ünneplése -->
+  <div id="newSticker"><div class="label">🎉 Új matrica!</div><div class="big"></div><div class="name"></div></div>
+
+  <!-- matricaalbum -->
+  <div id="album">
+    <div class="card album-card">
+      <div class="quiz-head"><span>📒 Matricaalbum <small id="albumCount"></small></span><button id="albumClose" class="btn small" tabindex="-1">✖</button></div>
+      <p id="albumTotals"></p>
+      <div id="albumGrid"></div>
+      <button id="albumReset" tabindex="-1">Haladás törlése</button>
     </div>
   </div>
 

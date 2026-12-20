@@ -12,6 +12,7 @@ import { initAudio, sfx } from './audio.js';
 import { createGameplay } from './gameplay.js';
 import { createSignals } from './signals.js';
 import { createQuiz } from './quiz.js';
+import { progress, renderAlbum, STICKERS } from './progress.js';
 import { PAL } from './colors.js';
 import { Q, MOBILE } from './quality.js';
 import { COASTER, CONFIG, setConfig } from './config.js';
@@ -192,6 +193,7 @@ const input = createInput({
   },
   hornDown() { if (running) { sfx.hornStart(); gameplay.horn(); } },
   hornUp() { sfx.hornStop(); },
+  rock() { if (running) gameplay.breakRock(); },
   camera() {
     state.camMode = (state.camMode + 1) % CAM_NAMES.length;
     hud.toast(`🎥 ${CAM_NAMES[state.camMode]}`, 1.2, true);
@@ -199,6 +201,19 @@ const input = createInput({
 });
 
 const startBtn = document.getElementById('startBtn');
+const rockBtn = document.getElementById('rockBtn');
+
+// Matricaalbum (kezdőképernyő / szünet menü)
+const albumEl = document.getElementById('album');
+const albumCount = () => { document.getElementById('albumBtnCount').textContent = `${progress.count()}/${STICKERS.length}`; };
+albumCount();
+setInterval(albumCount, 3000);
+document.getElementById('albumBtn').addEventListener('click', (e) => { e.stopPropagation(); renderAlbum(); albumEl.classList.add('show'); });
+document.getElementById('albumClose').addEventListener('click', () => albumEl.classList.remove('show'));
+albumEl.addEventListener('click', (e) => { if (e.target === albumEl) albumEl.classList.remove('show'); });
+document.getElementById('albumReset').addEventListener('click', () => {
+  if (confirm('Biztosan törlöd az összes csillagot és matricát?')) { progress.reset(); renderAlbum(); albumCount(); }
+});
 document.getElementById('loadMsg').textContent = '';
 // Teljes képernyő (Androidon működik; iPhone-on a „Hozzáadás a kezdőképernyőhöz” ad teljes képernyőt)
 const fsBtn = document.getElementById('fsBtn');
@@ -241,6 +256,7 @@ startBtn.addEventListener('click', () => {
   startEl.classList.add('hidden');
   running = true;
   if (paused) { paused = false; clock.getDelta(); return; }
+  progress.visitMap(CONFIG.map);
   hud.toast('Szia! Várd meg, amíg az utasok beszállnak 🧍', 3.5, true);
   if (COASTER) hud.toast('🎢 Hullámvasút: lejtőn gyorsulsz, emelkedőn adj gázt!', 3.5);
   if (MOBILE && innerHeight > innerWidth) hud.toast('🔄 Fordítsd el a telefont, fekve jobb!', 3);
@@ -467,6 +483,10 @@ function updateFx(dt, segs, prevEdge, prevS) {
     if (ahead === Infinity || ahead > 300) tunnelWarned = null;
   }
 
+  // alagúton áthaladt (a kijáratnál)
+  for (const T of TUNNELS) {
+    if (running && state.edge === T.edge && prevEdge === T.edge && prevS < T.s1 && state.s >= T.s1) progress.add('tunnels');
+  }
   // a hurokban lassított felvétel
   slowTarget = state.speed > 2 && loopFactor(state.edge, state.s, 3, 0) > 0.5 ? 0.6 : 1;
   // sikeres hurok: jutalom
@@ -478,6 +498,7 @@ function updateFx(dt, segs, prevEdge, prevS) {
       sparkles.burst(pos, 24, 9, { life: 1, s0: 1.1, s1: 0.2 });
       hud.floatText('+5 🔄', pos);
       hud.toast('🎉 Szuper hurok! +5', 2, true);
+      progress.add('loops');
     }
   }
 }
@@ -541,6 +562,7 @@ function update(dt) {
   } else {
     // előre (váltókon a beállított irányba)
     const ds = v * dt;
+    if (running && ds > 0) progress.distance(ds, COASTER);
     state.s += ds;
     state.traveled += ds;
     while (state.s > state.edge.length) {
@@ -589,6 +611,7 @@ function update(dt) {
   if (running) gameplay.update(dt, { segs, front, time, signalHint });
 
   if (state.onboardDirty) { wagon.setSeats(state.onboard); state.onboardDirty = false; }
+  rockBtn.classList.toggle('show', running && !state.quiz && gameplay.rockReady);
 
   // váltó
   const ns = nextSwitch(state.edge, state.s);
@@ -613,7 +636,7 @@ function update(dt) {
 }
 
 // fejlesztéshez: a böngésző konzolból elérhető állapot
-window.__game = { state, camera, signals, world, step: (dt) => { time += dt; update(dt); world.update(dt); hud.update(dt); }, start: () => startBtn.click(), input, render: () => renderer.render(scene, camera) };
+window.__game = { state, camera, signals, world, gameplay, progress, step: (dt) => { time += dt; update(dt); world.update(dt); hud.update(dt); }, start: () => startBtn.click(), input, render: () => renderer.render(scene, camera) };
 
 // Automatikus felbontás: ha lassú a gép (pl. telefon), csökkenti a felbontást,
 // ha bőven van tartalék, visszaemeli.
