@@ -259,3 +259,49 @@ html, body {
 @media (max-width: 500px) {
   #msgs { top: 250px; width: 92vw; }
 }
+
+/* ---- Kőtörés gomb ---- */
+#rockBtn {
+  position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 5;
+  display: none; width: 110px; height: 110px; font-size: 44px; background: #c9a37a;
+  animation: glow .5s infinite alternate;
+}
+#rockBtn.show { display: flex; }
+#rockBtn:active, #rockBtn.pressed { transform: translateX(-50%) translateY(4px); }
+@media (max-height: 520px) { #rockBtn { bottom: 64px; width: 84px; height: 84px; font-size: 34px; } }
+
+/* ---- Új matrica ---- */
+#newSticker {
+  position: fixed; left: 50%; top: 22%; transform: translate(-50%, 0) scale(.5); z-index: 8;
+  opacity: 0; pointer-events: none; text-align: center; padding: 10px 26px 14px;
+  background: #fff; border: 4px solid #ffc62e; border-radius: 22px; box-shadow: 0 6px 0 rgba(29, 63, 138, .35);
+  transition: opacity .3s, transform .35s cubic-bezier(.2, 1.6, .5, 1);
+}
+#newSticker.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#newSticker .label { font-weight: bold; font-size: 18px; color: #2a55b5; }
+#newSticker .big { font-size: 72px; line-height: 1.1; animation: wiggle 1s ease-in-out infinite alternate; }
+#newSticker .name { font-weight: bold; font-size: 22px; }
+@keyframes wiggle { from { transform: rotate(-8deg); } to { transform: rotate(8deg) scale(1.08); } }
+@media (max-height: 520px) { #newSticker { top: 12%; } #newSticker .big { font-size: 48px; } #newSticker .name { font-size: 17px; } }
+
+/* ---- Matricaalbum ---- */
+#albumBtn { margin: 14px 0 0 10px; background: #fff; }
+#album {
+  position: fixed; inset: 0; z-index: 11; display: none;
+  align-items: center; justify-content: center; padding: 12px; background: rgba(29, 63, 138, .3);
+}
+#album.show { display: flex; }
+.album-card { width: min(860px, 96vw); max-height: 94vh; overflow: auto; padding: 14px 18px; }
+#albumTotals { font-weight: bold; margin: 6px 0 10px; }
+#albumGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.sticker { border: 3px dashed #b8c4dd; border-radius: 16px; padding: 8px; background: #f3f5fa; color: #8a94a8; }
+.sticker .emoji { font-size: 40px; filter: grayscale(1); opacity: .6; }
+.sticker .sname { font-weight: bold; font-size: 16px; }
+.sticker .sdesc { font-size: 13px; }
+.sticker.got { border: 3px solid #ffc62e; background: #fffbe8; color: #1d3f8a; box-shadow: 0 3px 0 #ffc62e; }
+.sticker.got .emoji { filter: none; opacity: 1; }
+#albumReset { margin-top: 14px; font: inherit; font-size: 13px; color: #8a94a8; background: none; border: 1px solid #b8c4dd; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+@media (max-height: 520px) {
+  #albumGrid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+  .sticker .emoji { font-size: 30px; } .sticker .sname { font-size: 13px; } .sticker .sdesc { font-size: 11px; }
+}

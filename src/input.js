@@ -12,6 +12,7 @@ export function createInput(h) {
       case 'ArrowRight': case 'KeyD': h.switch('right'); break;
       case 'KeyH': case 'Space': h.hornDown(); break;
       case 'KeyC': h.camera(); break;
+      case 'KeyE': case 'Enter': h.rock?.(); break;
     }
   });
   addEventListener('keyup', (e) => {
@@ -40,6 +41,7 @@ export function createInput(h) {
   press('leftBtn', () => h.switch('left'));
   press('rightBtn', () => h.switch('right'));
   press('camBtn', h.camera);
+  press('rockBtn', () => h.rock?.());
 
   return {
     get gas() { return btn.gas || keys.has('ArrowUp') || keys.has('KeyW'); },

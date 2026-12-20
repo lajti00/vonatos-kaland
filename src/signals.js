@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { edges, sampleAt, distAhead, rightOf, LOOPS, inTunnel, nodes } from './track.js';
 import { add, mat } from './models.js';
 import { makePuzzle } from './puzzles.js';
+import { progress } from './progress.js';
 
 // ---------------------------------------------------------------
 // Jelzőlámpák feladattal: a piros jelző előtt meg kell állni, és egy
@@ -107,6 +108,7 @@ export function createSignals({ scene, stations, state, hud, sfx, sparkles, leve
     const pts = first ? 10 : 5;
     state.points += pts;
     state.puzzles = (state.puzzles || 0) + 1;
+    progress.puzzle(first);
     sfx.star();
     const pos = sig.group.position.clone().add(new THREE.Vector3(0, 5, 0));
     sparkles.burst(pos, 26, 9, { life: 1, s0: 1.1, s1: 0.2 });
