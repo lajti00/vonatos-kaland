@@ -66,18 +66,6 @@ html, body {
 #speedo.reverse { background: #ffe3dc; border-color: #c0392b; }
 #speedFill { height: 100%; width: 0; background: linear-gradient(90deg, #7ed957, #ffc62e, #f27a1d); }
 
-#toast, #warning, #hint, #stationLabel {
-  position: absolute; left: 50%; transform: translateX(-50%);
-  padding: 10px 20px; border-radius: 16px; font-weight: bold; font-size: 22px;
-  opacity: 0; transition: opacity .25s; text-align: center; max-width: 60vw;
-}
-#toast { top: 16px; background: #fff; border: 3px solid #1d3f8a; }
-#warning { top: 80px; background: #ff5c5c; color: #fff; border: 3px solid #a31515; }
-#warning.show { animation: pulse .5s infinite alternate; }
-#hint { top: 144px; background: #fffbe0; border: 4px solid #1d3f8a; }
-#stationLabel { bottom: 100px; background: #fff; border: 4px solid #1d3f8a; font-size: 26px; }
-.show { opacity: 1 !important; }
-@keyframes pulse { to { transform: translateX(-50%) scale(1.06); } }
 
 .floater {
   position: absolute; left: 0; top: 0; font-weight: bold; font-size: 30px;
@@ -137,10 +125,6 @@ html, body {
   #hornBtn { grid-column: 2; justify-self: end; }
   #switchPanel .btn { width: 62px; height: 58px; font-size: 28px; }
   #speedo { bottom: auto; top: 12px; min-width: 120px; font-size: 16px; padding: 4px 10px; }
-  #toast { top: 64px; font-size: 18px; max-width: 70vw; }
-  #warning { top: 116px; font-size: 18px; }
-  #hint { top: 168px; font-size: 18px; }
-  #stationLabel { bottom: 110px; font-size: 20px; }
   .card .cols { flex-direction: column; align-items: center; }
   .card h1 { font-size: 32px; }
 }
@@ -148,9 +132,6 @@ html, body {
 /* álló telefon: az üzenetek a kistérkép alá kerülnek */
 @media (max-width: 500px) {
   #speedo { top: 96px; left: 12px; transform: none; min-width: 0; }
-  #toast { top: 256px; max-width: 90vw; }
-  #warning { top: 316px; max-width: 90vw; }
-  #hint { top: 376px; max-width: 90vw; }
 }
 
 /* fekvő telefon: alacsony kijelző, kompakt kezdőképernyő és kezelőfelület */
@@ -168,10 +149,6 @@ html, body {
   .opt { font-size: 14px; padding: 3px 10px; }
   #minimap { width: 130px; height: 130px; }
   #camBtn, #fsBtn, #menuBtn { top: 156px; }
-  #toast { top: 80px; font-size: 16px; padding: 6px 14px; }
-  #warning { top: 124px; font-size: 16px; padding: 6px 14px; }
-  #hint { top: 168px; font-size: 15px; padding: 6px 14px; }
-  #stationLabel { bottom: 96px; font-size: 18px; padding: 6px 14px; }
   #switchPanel { padding: 4px 6px; }
   #switchPanel .label { font-size: 13px; margin-bottom: 3px; }
   #drive { display: flex; }
@@ -187,33 +164,15 @@ html, body {
 
 /* ---- Telefon: menet közben kicsi, áttetsző feliratok, hogy ne takarják a pályát ---- */
 @media (pointer: coarse) {
-  #toast, #warning, #hint, #stationLabel {
-    font-size: 13px; padding: 4px 10px; border-width: 2px; border-radius: 10px;
-    max-width: 46vw; line-height: 1.25;
-  }
-  #toast { background: rgba(255, 255, 255, .78); }
-  #hint { background: rgba(255, 251, 224, .8); }
-  #stationLabel { background: rgba(255, 255, 255, .85); }
-  #warning { background: rgba(255, 92, 92, .88); }
-  #warning.show { animation: none; }
   .floater { font-size: 18px; -webkit-text-stroke: 1.5px #1d3f8a; }
 }
 /* fekvő telefon: a sebességmérő lent középre kerül, a feliratok fent egy keskeny sávban */
 @media (pointer: coarse) and (max-height: 520px) {
   #speedo { top: auto; bottom: 10px; left: 50%; transform: translateX(-50%); min-width: 96px; font-size: 13px; padding: 3px 8px; }
   #speedBar { height: 8px; margin-bottom: 2px; }
-  #toast { top: 8px; }
-  #warning { top: 38px; }
-  #hint { top: 68px; }
-  #stationLabel { top: 98px; bottom: auto; }
 }
 /* álló telefon */
 @media (pointer: coarse) and (max-width: 500px) {
-  #toast, #warning, #hint, #stationLabel { max-width: 62vw; }
-  #toast { top: 250px; }
-  #warning { top: 282px; }
-  #hint { top: 314px; }
-  #stationLabel { top: 346px; bottom: auto; }
 }
 
 /* ---- Feladatablak (piros jelzőnél) ---- */
@@ -269,3 +228,34 @@ html, body {
 #quizVis .tok.out span { opacity: .3; }
 #quizVis .tok.out b { position: absolute; inset: 0; color: #e53935; }
 #quizVis .tok.num { padding: 0 10px; background: #fff; border-radius: 10px; }
+
+/* ---- Feliratok menet közben: kicsi, áttetsző sáv fent középen (az égbolt előtt) ---- */
+#msgs {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  width: min(52vw, 560px); pointer-events: none;
+}
+#msgs > div {
+  display: none; max-width: 100%; padding: 3px 12px; border-radius: 12px;
+  font-weight: bold; font-size: 16px; line-height: 1.3; text-align: center;
+  background: rgba(255, 255, 255, .72); border: 2px solid rgba(29, 63, 138, .7);
+  animation: fadein .25s;
+}
+#msgs > div.show { display: block; }
+@keyframes fadein { from { opacity: 0; } }
+#warning { background: rgba(255, 92, 92, .85) !important; color: #fff; border-color: #a31515 !important; }
+#hint { background: rgba(255, 251, 224, .78) !important; }
+/* keskeny képernyőn a sebességmérő van fent középen: a feliratok alá kerülnek */
+@media (max-width: 760px), (max-height: 520px) {
+  #msgs { top: 58px; width: min(50vw, 420px); }
+  #msgs > div { font-size: 13px; padding: 2px 8px; border-radius: 9px; }
+}
+/* fekvő telefon: a sebességmérő lent van, a feliratok egészen fent */
+@media (pointer: coarse) and (max-height: 520px) {
+  #msgs { top: 6px; width: min(46vw, 380px); gap: 3px; }
+  #msgs > div { font-size: 12px; }
+}
+/* álló telefon: a kistérkép és a gombok alá */
+@media (max-width: 500px) {
+  #msgs { top: 250px; width: 92vw; }
+}
