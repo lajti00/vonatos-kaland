@@ -286,23 +286,29 @@ let camTunnel = 0; // 0..1: mennyire van a kamera alagútban
 let lastCamMode = 0, sideCut = false, orbitA = 0;
 // Oldalnézet: a vonatnak azt az oldalát mutatja, ahonnan nem takarja fa vagy ház.
 let sideSign = -1, sideCheck = 0;
+let sideRaise = 0, sideRaiseWant = 0; // 0: alap magasság, 1: a fák fölött
+const sideDist = () => 26 + state.speed * 0.25;   // ~26–31 m a vonattól
+const sideLead = () => 7 + state.speed * 0.5;     // ennyivel néz előre
 function chooseSideView(dt, mid, d) {
   sideCheck -= dt;
   if (sideCheck > 0) return;
   sideCheck = 0.4;
   const score = (sg) => {
     let n = 0;
-    for (const ahead of [0, 8]) {
+    for (const ahead of [0, sideLead(), sideLead() * 2.5]) {
       const c = mid.clone().addScaledVector(d, ahead);
-      const cam = c.clone().add(new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(sg * 16));
+      const cam = c.clone().add(new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(sg * sideDist()));
       n += world.viewBlocked(c.x, c.z, cam.x, cam.z);
       const floor = Math.max(groundHeight(cam.x, cam.z), mountainHeight(cam.x, cam.z));
       if (floor > c.y + 3) n += 3; // domb vagy hegy van ott
     }
     return n;
   };
-  const cur = score(sideSign), other = score(-sideSign);
-  if (cur > 0 && other < cur) { sideSign = -sideSign; sideCut = true; }
+  let cur = score(sideSign);
+  const other = score(-sideSign);
+  if (cur > 0 && other < cur) { sideSign = -sideSign; sideCut = true; cur = other; }
+  // ha mindkét oldalon takar valami, a kamera feljebb megy és a fák fölött néz át
+  sideRaiseWant = Math.min(cur, 3) / 3;
 }
 function updateCamera(dt, p, dir, u) {
   const up = new THREE.Vector3(0, 1, 0);
@@ -325,11 +331,14 @@ function updateCamera(dt, p, dir, u) {
       // a vonat közepe: a mozdony és a vagon között
       const mid = histPoint(state.traveled - WAGON_GAP / 2);
       if (mode === CAM.SIDE) {
+        // távolabbról és kicsit felülről, menetirányba előre nézve: látszik a táj
+        // és az is, mi jön (a vonat a kép hátsó harmadában halad)
+        const lead = sideLead(), dist = sideDist();
         chooseSideView(dt, mid, d);
-        const dist = 15 + state.speed * 0.12;
         const side = new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(sideSign * dist);
-        wantPos = mid.clone().add(side).addScaledVector(up, 2.6).addScaledVector(d, 1.5);
-        wantLook = mid.clone().addScaledVector(up, 2.0).addScaledVector(d, 1.5 + state.speed * 0.12);
+        sideRaise += (sideRaiseWant - sideRaise) * Math.min(1, dt * 1.5);
+        wantPos = mid.clone().add(side).addScaledVector(up, 6 + 11 * sideRaise).addScaledVector(d, lead * 0.75);
+        wantLook = mid.clone().addScaledVector(up, 1.2).addScaledVector(d, lead);
       } else {
         orbitA += dt * 0.22;
         const rad = 17;

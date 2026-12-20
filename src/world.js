@@ -294,10 +294,10 @@ export function buildWorld(scene) {
     tryTree(Math.cos(a) * rr, Math.sin(a) * rr);
   }
   const cherrySt = stations.find((st) => /cseresznye/i.test(st.name));
-  for (let i = 0; cherrySt && i < 60; i++) {
+  for (let i = 0; cherrySt && i < 45; i++) {
     const a = Math.random() * Math.PI * 2, rr = 20 + Math.random() * 60;
     const x = cherrySt.center.x + Math.cos(a) * rr, z = cherrySt.center.z + Math.sin(a) * rr;
-    if (!blocked(x, z, 7, true)) spots.push({ x, z, s: 0.7 + Math.random() * 0.5, round: true });
+    if (!blocked(x, z, 14, true)) spots.push({ x, z, s: 0.7 + Math.random() * 0.5, round: true });
   }
   const forest = stations.find((st) => st.name === MAP.forest);
   for (let i = 0; forest && i < Q.forestExtra; i++) {
@@ -481,12 +481,13 @@ export function buildWorld(scene) {
     for (const k of [-10, -5, 0, 5, 10]) blockers.push({ x: st.center.x + t.x * k, z: st.center.z + t.z * k, r: 2.6 });
   }
   // Takarja-e valami a kilátást az a → b szakaszon?
+  // (b a kamera: a hozzá közeli fa jobban takar, ezért ott szélesebb a sáv)
   function viewBlocked(ax, az, bx, bz) {
     const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
     let hits = 0;
     for (const o of blockers) {
       const k = THREE.MathUtils.clamp(((o.x - ax) * dx + (o.z - az) * dz) / L2, 0, 1);
-      if (Math.hypot(o.x - ax - dx * k, o.z - az - dz * k) < o.r) hits++;
+      if (Math.hypot(o.x - ax - dx * k, o.z - az - dz * k) < o.r * (1 + k * 1.5)) hits++;
     }
     return hits;
   }
